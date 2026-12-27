@@ -15,19 +15,19 @@
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --canvas:#f2f2f4; --surface:#ffffff; --ink:#111114; --ink-2:#6b6b74; --ink-3:#a2a2ab; --hair:#e6e6ea;
-  --fill:#ececef; --primary:#111114; --on-primary:#ffffff; --neg:#d12f2f; --pos:#1f8a4c;
+  --canvas:#f2f2f4; --surface:#ffffff; --ink:#111114; --ink-2:#5f5f68; --ink-3:#696972; --link:#1d4ed8; --hair:#e6e6ea;
+  --fill:#ececef; --primary:#111114; --on-primary:#ffffff; --neg:#d12f2f; --pos:#1a7a42;
   --s1:#1d4ed8; --s2:#3b82f6; --s3:#60a5fa; --s4:#93c5fd; --s5:#bfdbfe; --s6:#dbeafe;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
-    --canvas:#000000; --surface:#1b1b1f; --ink:#f4f4f6; --ink-2:#9a9aa4; --ink-3:#5e5e68; --hair:#2b2b31;
+    --canvas:#000000; --surface:#1b1b1f; --ink:#f4f4f6; --ink-2:#9a9aa4; --ink-3:#90909a; --link:#60a5fa; --hair:#2b2b31;
     --fill:#2a2a30; --primary:#f4f4f6; --on-primary:#111114; --neg:#ff5c5c; --pos:#3ddc84;
     --s1:#93c5fd; --s2:#60a5fa; --s3:#3b82f6; --s4:#2563eb; --s5:#1e40af; --s6:#1e3a8a;
   }
 }
 :root[data-theme="dark"]{
-  --canvas:#000000; --surface:#1b1b1f; --ink:#f4f4f6; --ink-2:#9a9aa4; --ink-3:#5e5e68; --hair:#2b2b31;
+  --canvas:#000000; --surface:#1b1b1f; --ink:#f4f4f6; --ink-2:#9a9aa4; --ink-3:#90909a; --link:#60a5fa; --hair:#2b2b31;
   --fill:#2a2a30; --primary:#f4f4f6; --on-primary:#111114; --neg:#ff5c5c; --pos:#3ddc84;
   --s1:#93c5fd; --s2:#60a5fa; --s3:#3b82f6; --s4:#2563eb; --s5:#1e40af; --s6:#1e3a8a;
 }
@@ -168,8 +168,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
   </div>
   <div class="two">
     <div class="field"><label for="iPack">You bought</label><input id="iPack" type="number" inputmode="decimal" min="0" placeholder="1000" oninput="previewIng()"></div>
-    <div class="field"><label for="iPrice">For</label><input id="iPrice" type="number" inputmode="decimal" min="0" placeholder="65.00" oninput="previewIng()"></div>
+    <div class="field"><label>Unit</label><div class="unitrow" id="packUnits"></div></div>
   </div>
+  <div class="field"><label for="iPrice">Price paid</label><input id="iPrice" type="number" inputmode="decimal" min="0" placeholder="65.00" oninput="previewIng()"></div>
   <div class="preview"><span id="pvText">Cost in this recipe</span><b class="num" id="pvCost">₱0.00</b></div>
   <button class="primary" id="iSave" onclick="saveIng()">Add</button>
   <button class="quiet hide" id="iDel" onclick="delIng()">Remove from recipe</button>
@@ -200,8 +201,13 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 <script>
 const KEY='bakecost.v1';
 const UNITS=['g','kg','ml','L','pcs','tbsp','tsp','cup'];
+// size of each unit in its family's base unit (g, ml or pcs); tbsp/tsp/cup are 15/5/240 ml
+const CONV={g:['g',1],kg:['g',1000],ml:['ml',1],L:['ml',1000],tsp:['ml',5],tbsp:['ml',15],cup:['ml',240],pcs:['pcs',1]};
+const family=u=>(CONV[u]||[u])[0];
+const factor=u=>(CONV[u]||[u,1])[1];
+const packUnitOf=i=>i.packUnit||i.unit; // recipes saved before packUnit existed used one unit for both
 const SW=['--s1','--s2','--s3','--s4','--s5','--s6'];
-let db=load(), cur=null, editId=null, pickedUnit='g';
+let db=load(), cur=null, editId=null, pickedUnit='g', pickedPack='g';
 
 function uid(){return Math.random().toString(36).slice(2,9)}
 function load(){try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.recipes)return j}catch(e){}return {currency:'₱',recipes:[sample()]}}
@@ -211,7 +217,7 @@ function sample(){const mk=(name,qty,unit,pack,price)=>({id:uid(),name,qty,unit,
 const sym=()=>db.currency||'₱';
 const fmt=n=>(+n||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
 const money=n=>sym()+fmt(n);
-const ingCost=i=>{const p=+i.pack,q=+i.qty,pr=+i.price;return p>0?q/p*pr:0};
+const ingCost=i=>{const pu=packUnitOf(i);if(family(i.unit)!==family(pu))return 0;const p=+i.pack*factor(pu),q=+i.qty*factor(i.unit),pr=+i.price;return p>0?q/p*pr:0};
 const batch=r=>r.ings.reduce((s,i)=>s+ingCost(i),0);
 const perPiece=r=>{const y=+r.yield;return y>0?batch(r)/y:0};
 const rec=()=>db.recipes.find(r=>r.id===cur);
@@ -231,7 +237,7 @@ function showList(){
     <div class="m"><div class="t">${esc(r.name||'Untitled')}</div><div class="d">${r.ings.length} ingredients · makes ${num(r.yield)} ${esc(plural(r.unit,r.yield))}</div></div>
     <div class="v num">${money(perPiece(r))}<small>each</small></div>
     <svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg></button>`).join('');
-  el.insertAdjacentHTML('beforeend',`<button class="cell" onclick="newRecipe()"><div class="m"><div class="t" style="color:var(--s2)">New recipe</div></div></button>`);
+  el.insertAdjacentHTML('beforeend',`<button class="cell" onclick="newRecipe()"><div class="m"><div class="t" style="color:var(--link)">New recipe</div></div></button>`);
   window.scrollTo(0,0);
 }
 function newRecipe(){const r={id:uid(),name:'',yield:1,unit:'piece',price:'',ings:[]};db.recipes.unshift(r);save();openRecipe(r.id);setTimeout(()=>$('rName').focus(),50)}
@@ -254,7 +260,7 @@ function render(){
   $('ingEmpty').classList.toggle('hide',r.ings.length>0);
   $('ingList').innerHTML=r.ings.map(i=>`<button class="cell" onclick="openIngSheet('${i.id}')">
     <span class="sw" style="background:${ingCost(i)>0?cm[i.id]:'var(--fill)'}"></span>
-    <div class="m"><div class="t">${esc(i.name||'Ingredient')}</div><div class="d num">${num(i.qty)} ${esc(i.unit)} of ${num(i.pack)} ${esc(i.unit)} · ${money(i.price)}</div></div>
+    <div class="m"><div class="t">${esc(i.name||'Ingredient')}</div><div class="d num">${num(i.qty)} ${esc(i.unit)} of ${num(i.pack)} ${esc(packUnitOf(i))} · ${money(i.price)}</div></div>
     <div class="v num">${money(ingCost(i))}</div></button>`).join('');
 }
 
@@ -265,16 +271,23 @@ function openIngSheet(id){
   editId=id||null;const i=id?rec().ings.find(x=>x.id===id):null;
   $('shIngTitle').textContent=i?'Edit ingredient':'Add ingredient';
   $('iName').value=i?i.name:'';$('iQty').value=i?i.qty:'';$('iPack').value=i?i.pack:'';$('iPrice').value=i?i.price:'';
-  pickedUnit=i?i.unit:'g';drawUnits();
+  pickedUnit=i?i.unit:'g';pickedPack=i?packUnitOf(i):'g';drawUnits();
   $('iSave').textContent=i?'Save':'Add';$('iDel').classList.toggle('hide',!i);
   previewIng();openSheet('shIng');if(!i)setTimeout(()=>$('iName').focus(),300);
 }
-function drawUnits(){$('units').innerHTML=UNITS.map(u=>`<button type="button" class="${u===pickedUnit?'on':''}" onclick="pickedUnit='${u}';drawUnits();previewIng()">${u}</button>`).join('')}
-function previewIng(){const c=ingCost({qty:$('iQty').value,pack:$('iPack').value,price:$('iPrice').value});$('pvCost').textContent=money(c);
-  const q=$('iQty').value,p=$('iPack').value;$('pvText').textContent=q&&p?`${num(q)} of ${num(p)} ${pickedUnit} costs`:'Cost in this recipe'}
+function drawUnits(){
+  const btn=(u,on,fn)=>`<button type="button" class="${on?'on':''}" aria-pressed="${on}" onclick="${fn}('${u}')">${u}</button>`;
+  $('units').innerHTML=UNITS.map(u=>btn(u,u===pickedUnit,'pickUnit')).join('');
+  $('packUnits').innerHTML=UNITS.filter(u=>family(u)===family(pickedUnit)).map(u=>btn(u,u===pickedPack,'pickPack')).join('');
+}
+// weight, volume and count can't be converted into each other, so the bought unit follows the family
+function pickUnit(u){pickedUnit=u;if(family(pickedPack)!==family(u))pickedPack=family(u);drawUnits();previewIng()}
+function pickPack(u){pickedPack=u;drawUnits();previewIng()}
+function previewIng(){const c=ingCost({unit:pickedUnit,packUnit:pickedPack,qty:$('iQty').value,pack:$('iPack').value,price:$('iPrice').value});$('pvCost').textContent=money(c);
+  const q=$('iQty').value,p=$('iPack').value;$('pvText').textContent=q&&p?`${num(q)} ${pickedUnit} of ${num(p)} ${pickedPack} costs`:'Cost in this recipe'}
 function saveIng(){
   const name=$('iName').value.trim();if(!name){$('iName').focus();return}
-  const r=rec(),d={name,qty:$('iQty').value||0,unit:pickedUnit,pack:$('iPack').value||0,price:$('iPrice').value||0};
+  const r=rec(),d={name,qty:$('iQty').value||0,unit:pickedUnit,packUnit:pickedPack,pack:$('iPack').value||0,price:$('iPrice').value||0};
   if(editId){Object.assign(r.ings.find(x=>x.id===editId),d)}else{r.ings.push({id:uid(),...d})}
   save();render();closeSheet();
 }
