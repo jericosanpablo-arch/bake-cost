@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1c1917">
+<title>Bake Cost</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+:root{
+  --bg:#faf7f2; --card:#ffffff; --ink:#1c1917; --muted:#78716c; --line:#e7e2da;
+  --accent:#b45309; --accent-ink:#fff; --soft:#fdf2e3; --danger:#b91c1c; --good:#15803d;
+  --radius:16px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#141210; --card:#1e1b18; --ink:#f5f0e8; --muted:#a8a29e; --line:#2e2a26;
+    --accent:#f59e0b; --accent-ink:#1c1917; --soft:#2a2118; --danger:#f87171; --good:#4ade80;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#141210; --card:#1e1b18; --ink:#f5f0e8; --muted:#a8a29e; --line:#2e2a26;
+  --accent:#f59e0b; --accent-ink:#1c1917; --soft:#2a2118; --danger:#f87171; --good:#4ade80;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+body{padding:env(safe-area-inset-top) 0 calc(80px + env(safe-area-inset-bottom))}
+.wrap{max-width:560px;margin:0 auto;padding:0 16px}
+header{display:flex;align-items:center;justify-content:space-between;padding:18px 0 8px}
+header h1{font-size:22px;margin:0;letter-spacing:-.01em}
+header h1 small{display:block;font-size:12px;color:var(--muted);font-weight:500}
+.tabs{display:flex;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px;margin:8px 0 14px}
+.tabs button{flex:1;border:0;background:transparent;color:var(--muted);padding:9px 0;border-radius:999px;font-weight:600;font-size:14px}
+.tabs button.on{background:var(--accent);color:var(--accent-ink)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:12px}
+.row{display:flex;gap:10px;align-items:center}
+.row>*{min-width:0}
+label.f{display:block;font-size:12px;color:var(--muted);margin-bottom:4px;font-weight:600}
+input,select{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 11px;outline:none}
+input:focus,select:focus{border-color:var(--accent)}
+input[type=number]{-moz-appearance:textfield}
+input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appearance:none}
+.big{display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
+.big .n{font-size:40px;font-weight:800;letter-spacing:-.02em;line-height:1}
+.big .l{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.stat{background:var(--soft);border-radius:12px;padding:10px 12px}
+.stat .v{font-weight:700;font-size:18px}
+.stat .k{font-size:11px;color:var(--muted);font-weight:600}
+.ing{display:grid;grid-template-columns:1fr auto;gap:8px;padding:12px 0;border-top:1px solid var(--line)}
+.ing:first-of-type{border-top:0;padding-top:0}
+.ing .name{font-weight:700}
+.ing .sub{font-size:12px;color:var(--muted)}
+.ing .cost{font-weight:800;text-align:right}
+.ing .cost small{display:block;font-size:11px;color:var(--muted);font-weight:600}
+.ing .edit{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
+.ing .edit .full{grid-column:1/-1}
+.btn{border:0;font:inherit;font-weight:700;border-radius:12px;padding:12px 14px;background:var(--accent);color:var(--accent-ink);width:100%}
+.btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--line)}
+.btn.sm{width:auto;padding:8px 12px;font-size:13px;border-radius:10px}
+.btn.danger{background:transparent;color:var(--danger);border:1px solid var(--line)}
+.rlist .r{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.rlist .r:first-child{border-top:0;padding-top:0}
+.rlist .r .t{font-weight:700}
+.rlist .r .s{font-size:12px;color:var(--muted)}
+.rlist .r .c{font-weight:800}
+.muted{color:var(--muted);font-size:13px}
+.empty{text-align:center;color:var(--muted);padding:28px 10px}
+.foot{position:fixed;left:0;right:0;bottom:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg) 70%,transparent)}
+.foot .wrap{display:flex;gap:8px}
+.hide{display:none!important}
+.pill{display:inline-block;background:var(--soft);color:var(--accent);font-size:11px;font-weight:700;border-radius:999px;padding:3px 8px}
+.good{color:var(--good)} .bad{color:var(--danger)}
+hr{border:0;border-top:1px solid var(--line);margin:12px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1 id="title">Bake Cost <small id="subtitle">cost per piece, computed live</small></h1>
+    <button class="btn ghost sm" id="btnBack" onclick="showList()">Recipes</button>
+  </header>
+
+  <!-- RECIPE LIST -->
+  <section id="viewList">
+    <div class="card rlist" id="recipeList"></div>
+    <button class="btn" onclick="newRecipe()">+ New recipe</button>
+    <div class="card" style="margin-top:12px">
+      <div class="row" style="justify-content:space-between">
+        <div><div class="muted">Currency symbol</div></div>
+        <input id="cur" style="width:80px;text-align:center" maxlength="3">
+      </div>
+      <hr>
+      <div class="row">
+        <button class="btn ghost sm" onclick="exportData()">Export backup</button>
+        <label class="btn ghost sm" style="text-align:center">Import<input type="file" accept="application/json" class="hide" onchange="importData(this)"></label>
+      </div>
+      <p class="muted" style="margin:10px 0 0">Everything is saved on this device only. Export a backup now and then.</p>
+    </div>
+  </section>
+
+  <!-- RECIPE DETAIL -->
+  <section id="viewRecipe" class="hide">
+    <div class="card">
+      <label class="f">Recipe name</label>
+      <input id="rName" placeholder="Banana bread" oninput="upd()">
+      <div class="row" style="margin-top:10px">
+        <div style="flex:1"><label class="f">Yield (pieces per batch)</label><input id="rYield" type="number" inputmode="decimal" min="0" oninput="upd()"></div>
+        <div style="flex:1"><label class="f">Pieces called</label><input id="rUnit" placeholder="loaf" oninput="upd()"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="big">
+        <div><div class="l">Cost per <span id="unitLbl">piece</span></div><div class="n" id="perPiece">₱0.00</div></div>
+        <div style="text-align:right"><div class="l">Batch total</div><div style="font-size:20px;font-weight:800" id="batchTotal">₱0.00</div></div>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="k">Selling price per <span id="unitLbl2">piece</span></div><input id="rPrice" type="number" inputmode="decimal" min="0" placeholder="optional" oninput="upd()" style="margin-top:4px"></div>
+        <div class="stat"><div class="k">Profit per piece</div><div class="v" id="profit">—</div><div class="k" id="margin"></div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:8px">
+        <strong>Ingredients</strong>
+        <span class="pill" id="ingCount">0</span>
+      </div>
+      <div id="ingList"></div>
+      <div id="ingEmpty" class="empty hide">No ingredients yet. Add the first one below.</div>
+    </div>
+
+    <div class="card">
+      <strong>Add ingredient</strong>
+      <p class="muted" style="margin:4px 0 10px">Enter what you <b>use</b> and what you <b>buy</b> (same unit). Cost is pro-rated.</p>
+      <label class="f">Name</label>
+      <input id="aName" placeholder="All-purpose flour">
+      <div class="row" style="margin-top:8px">
+        <div style="flex:1"><label class="f">Qty used</label><input id="aQty" type="number" inputmode="decimal" min="0" placeholder="250"></div>
+        <div style="flex:1"><label class="f">Unit</label>
+          <select id="aUnit"><option>g</option><option>kg</option><option>ml</option><option>L</option><option>pcs</option><option>tbsp</option><option>tsp</option><option>cup</option></select></div>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <div style="flex:1"><label class="f">Pack size</label><input id="aPack" type="number" inputmode="decimal" min="0" placeholder="1000"></div>
+        <div style="flex:1"><label class="f">Pack price</label><input id="aPrice" type="number" inputmode="decimal" min="0" placeholder="65"></div>
+      </div>
+      <button class="btn" style="margin-top:10px" onclick="addIng()">Add</button>
+    </div>
+
+    <div class="row">
+      <button class="btn ghost" onclick="dupRecipe()">Duplicate</button>
+      <button class="btn danger" onclick="delRecipe()">Delete recipe</button>
+    </div>
+  </section>
+</div>
+
+<script>
+const KEY='bakecost.v1';
+let db=load();
+let cur=null; // current recipe id
+
+function uid(){return Math.random().toString(36).slice(2,9)}
+function load(){
+  try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.recipes)return j;}catch(e){}
+  return {currency:'₱',recipes:[sample()]};
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}}
+function sample(){
+  const mk=(name,qty,unit,pack,price)=>({id:uid(),name,qty,unit,pack,price});
+  return {id:uid(),name:'Banana bread',yield:1,unit:'loaf',price:'',
+    ings:[mk('All-purpose flour',250,'g',1000,65),mk('White sugar',150,'g',1000,80),mk('Ripe bananas',3,'pcs',12,90),
+      mk('Eggs',2,'pcs',12,110),mk('Butter',115,'g',225,170),mk('Baking soda',5,'g',100,25),mk('Salt',2,'g',500,20),mk('Vanilla extract',5,'ml',60,45)]};
+}
+function money(n){const s=db.currency||'₱';return s+(+n||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}
+function ingCost(i){const p=+i.pack,q=+i.qty,pr=+i.price;return p>0?q/p*pr:0}
+function batch(r){return r.ings.reduce((s,i)=>s+ingCost(i),0)}
+function perPiece(r){const y=+r.yield;return y>0?batch(r)/y:0}
+function rec(){return db.recipes.find(r=>r.id===cur)}
+
+// ---------- list ----------
+function showList(){
+  cur=null;
+  document.getElementById('viewList').classList.remove('hide');
+  document.getElementById('viewRecipe').classList.add('hide');
+  document.getElementById('btnBack').classList.add('hide');
+  document.getElementById('cur').value=db.currency||'₱';
+  const el=document.getElementById('recipeList');
+  if(!db.recipes.length){el.innerHTML='<div class="empty">No recipes yet.</div>';return}
+  el.innerHTML=db.recipes.map(r=>`<div class="r" onclick="openRecipe('${r.id}')">
+    <div><div class="t">${esc(r.name||'Untitled')}</div><div class="s">${r.ings.length} ingredients · yields ${r.yield||0} ${esc(r.unit||'pcs')}</div></div>
+    <div style="text-align:right"><div class="c">${money(perPiece(r))}</div><div class="s">per ${esc(r.unit||'piece')}</div></div></div>`).join('');
+}
+document.getElementById('cur').addEventListener('input',e=>{db.currency=e.target.value||'₱';save();showList()});
+function newRecipe(){const r={id:uid(),name:'',yield:1,unit:'pcs',price:'',ings:[]};db.recipes.unshift(r);save();openRecipe(r.id)}
+function dupRecipe(){const r=rec();const c=JSON.parse(JSON.stringify(r));c.id=uid();c.name=(r.name||'Untitled')+' (copy)';c.ings.forEach(i=>i.id=uid());db.recipes.unshift(c);save();openRecipe(c.id)}
+function delRecipe(){if(!confirm('Delete this recipe?'))return;db.recipes=db.recipes.filter(r=>r.id!==cur);save();showList()}
+
+// ---------- detail ----------
+function openRecipe(id){
+  cur=id;const r=rec();
+  document.getElementById('viewList').classList.add('hide');
+  document.getElementById('viewRecipe').classList.remove('hide');
+  document.getElementById('btnBack').classList.remove('hide');
+  document.getElementById('rName').value=r.name;
+  document.getElementById('rYield').value=r.yield;
+  document.getElementById('rUnit').value=r.unit;
+  document.getElementById('rPrice').value=r.price;
+  render();
+  window.scrollTo(0,0);
+}
+function upd(){
+  const r=rec();if(!r)return;
+  r.name=document.getElementById('rName').value;
+  r.yield=document.getElementById('rYield').value;
+  r.unit=document.getElementById('rUnit').value;
+  r.price=document.getElementById('rPrice').value;
+  save();render();
+}
+function render(){
+  const r=rec();if(!r)return;
+  const u=r.unit||'piece';
+  document.getElementById('unitLbl').textContent=u;
+  document.getElementById('unitLbl2').textContent=u;
+  const b=batch(r),pp=perPiece(r);
+  document.getElementById('batchTotal').textContent=money(b);
+  document.getElementById('perPiece').textContent=money(pp);
+  const pr=+r.price;const prof=document.getElementById('profit'),mar=document.getElementById('margin');
+  if(pr>0){const p=pr-pp;prof.textContent=money(p);prof.className='v '+(p>=0?'good':'bad');mar.textContent=(p/pr*100).toFixed(0)+'% margin'}
+  else{prof.textContent='—';prof.className='v';mar.textContent='enter a selling price'}
+  document.getElementById('ingCount').textContent=r.ings.length;
+  document.getElementById('ingEmpty').classList.toggle('hide',r.ings.length>0);
+  document.getElementById('ingList').innerHTML=r.ings.map(i=>{
+    const c=ingCost(i),share=b>0?(c/b*100).toFixed(0):0;
+    const open=i._open?'':'hide';
+    return `<div class="ing">
+      <div onclick="toggle('${i.id}')"><div class="name">${esc(i.name||'Ingredient')}</div>
+        <div class="sub">${num(i.qty)} ${esc(i.unit)} used · ${money(i.price)} per ${num(i.pack)} ${esc(i.unit)}</div></div>
+      <div class="cost" onclick="toggle('${i.id}')">${money(c)}<small>${share}%</small></div>
+      <div class="edit ${open}">
+        <div class="full"><label class="f">Name</label><input value="${esc(i.name)}" oninput="setI('${i.id}','name',this.value)"></div>
+        <div><label class="f">Qty used</label><input type="number" inputmode="decimal" value="${i.qty}" oninput="setI('${i.id}','qty',this.value)"></div>
+        <div><label class="f">Unit</label><input value="${esc(i.unit)}" oninput="setI('${i.id}','unit',this.value)"></div>
+        <div><label class="f">Pack size</label><input type="number" inputmode="decimal" value="${i.pack}" oninput="setI('${i.id}','pack',this.value)"></div>
+        <div><label class="f">Pack price</label><input type="number" inputmode="decimal" value="${i.price}" oninput="setI('${i.id}','price',this.value)"></div>
+        <div class="full"><button class="btn danger sm" onclick="delI('${i.id}')">Remove</button></div>
+      </div></div>`}).join('');
+}
+function toggle(id){const i=rec().ings.find(x=>x.id===id);i._open=!i._open;render()}
+function setI(id,k,v){const i=rec().ings.find(x=>x.id===id);i[k]=v;save();
+  // update totals without re-rendering inputs (keeps focus)
+  const r=rec(),b=batch(r);document.getElementById('batchTotal').textContent=money(b);document.getElementById('perPiece').textContent=money(perPiece(r));
+  const pr=+r.price,pp=perPiece(r);if(pr>0){const p=pr-pp;document.getElementById('profit').textContent=money(p);document.getElementById('margin').textContent=(p/pr*100).toFixed(0)+'% margin'}
+  const row=document.querySelector(`[onclick="toggle('${id}')"].cost`);if(row)row.innerHTML=money(ingCost(i))+`<small>${b>0?(ingCost(i)/b*100).toFixed(0):0}%</small>`;
+  const sub=document.querySelector(`[onclick="toggle('${id}')"] .sub`);if(sub)sub.textContent=`${num(i.qty)} ${i.unit} used · ${money(i.price)} per ${num(i.pack)} ${i.unit}`;
+  showListSilently();
+}
+function showListSilently(){}
+function delI(id){const r=rec();r.ings=r.ings.filter(x=>x.id!==id);save();render()}
+function addIng(){
+  const g=id=>document.getElementById(id);
+  const name=g('aName').value.trim();if(!name){g('aName').focus();return}
+  rec().ings.push({id:uid(),name,qty:g('aQty').value||0,unit:g('aUnit').value,pack:g('aPack').value||0,price:g('aPrice').value||0});
+  save();render();
+  ['aName','aQty','aPack','aPrice'].forEach(i=>g(i).value='');g('aName').focus();
+}
+
+// ---------- backup ----------
+function exportData(){
+  const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='bake-cost-backup.json';a.click();
+}
+function importData(inp){
+  const f=inp.files[0];if(!f)return;const rd=new FileReader();
+  rd.onload=()=>{try{const j=JSON.parse(rd.result);if(!j.recipes)throw 0;db=j;save();showList()}catch(e){alert('That file is not a Bake Cost backup.')}};
+  rd.readAsText(f);inp.value='';
+}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function num(n){const x=+n;return isFinite(x)?(+x.toFixed(2)).toString():'0'}
+
+showList();
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+</script>
+</body>
+</html>
