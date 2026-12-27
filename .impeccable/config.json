@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-12-27T12:24:38.976Z",
+        "reason": "Claude: false positive; .box inputs are 52px tall with vertically centered 18px text, about 14px clear above and below"
+      }
+    ]
+  }
+}
